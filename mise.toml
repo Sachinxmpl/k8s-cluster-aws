@@ -1,0 +1,12 @@
+[tools]
+python = "3.14.10"
+terraform = "1.17.3"
+tflint = "0.66.0"
+kubectl = "1.37.4"
+aws-cli = "2.44.8"
+"pipx:checkov" = "3.4.17"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+AWS_REGION = "ap-south-1"
+KUBECONFIG = "{{config_root}}/.klab/kubeconfig"
