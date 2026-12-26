@@ -16,7 +16,8 @@ variable "worker_count" {
   default     = 2
 
   validation {
-  condition     = var.worker_count >= 1 && var.worker_count <= 5 && var.worker_count == floor(var.worker_count)
+    condition     = var.worker_count >= 1 && var.worker_count <= 5 && var.worker_count == floor(var.worker_count)
+    error_message = "worker_count must be a whole number between 1 and 5."
   }
 }
 
