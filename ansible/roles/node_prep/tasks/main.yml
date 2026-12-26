@@ -1,0 +1,100 @@
+---
+- name: Wait for cloud-init to finish first boot
+  ansible.builtin.command: cloud-init status --wait
+  register: node_prep_cloud_init
+  changed_when: false
+  failed_when: node_prep_cloud_init.rc not in [0, 2] # 2 = finished with warnings, still fine
+
+- name: Check the node is big enough for kubeadm
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['processor_vcpus'] >= 2
+      - ansible_facts['memtotal_mb'] >= 1700
+      - ansible_facts['swaptotal_mb'] == 0
+    fail_msg: "kubeadm needs 2 vCPUs, about 1.7 GB of memory and no swap."
+    quiet: true
+
+- name: Name this node and the API endpoint
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} klab" # Ansible owns only the lines between its markers
+    block: |
+      {{ hostvars[groups['role_control_plane'][0]].private_ip_address }} {{ api_endpoint }}
+      {{ private_ip_address }} {{ inventory_hostname }}
+
+- name: Enable IPv4 forwarding
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_file: /etc/sysctl.d/99-kubernetes.conf # persists across reboots
+    state: present
+    reload: true
+
+- name: Install apt helpers
+  ansible.builtin.apt:
+    name:
+      - python3-debian
+      - ca-certificates
+      - curl
+    update_cache: true
+    cache_valid_time: 3600 # refresh package lists at most hourly
+    lock_timeout: 300
+
+- name: Add the Docker and Kubernetes apt repositories
+  ansible.builtin.deb822_repository:
+    name: "{{ item.name }}"
+    types: [deb]
+    uris: "{{ item.uri }}"
+    suites: "{{ item.suite }}"
+    components: "{{ item.components | default(omit) }}"
+    signed_by: "{{ item.key }}" # apt rejects packages not signed by this key
+    mode: "0644"
+  loop:
+    - name: docker
+      uri: https://download.docker.com/linux/ubuntu
+      suite: "{{ ansible_facts['distribution_release'] }}" # the Ubuntu codename
+      components: [stable]
+      key: https://download.docker.com/linux/ubuntu/gpg
+    - name: kubernetes
+      uri: "https://pkgs.k8s.io/core:/stable:/v{{ node_prep_kubernetes_minor }}/deb/"
+      suite: / # this repo has a flat layout: no codename, no components
+      key: "https://pkgs.k8s.io/core:/stable:/v{{ node_prep_kubernetes_minor }}/deb/Release.key"
+  loop_control:
+    label: "{{ item.name }}"
+  register: node_prep_repos
+
+- name: Install pinned packages
+  ansible.builtin.apt:
+    name:
+      - "containerd.io={{ containerd_version }}"
+      - "kubelet={{ kubernetes_version }}-*"
+      - "kubeadm={{ kubernetes_version }}-*"
+      - "kubectl={{ kubernetes_version }}-*"
+    update_cache: "{{ node_prep_repos is changed }}" # refresh only when a repo was just added
+    lock_timeout: 300
+
+- name: Hold them so automatic updates cannot move the cluster
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [containerd.io, kubelet, kubeadm, kubectl]
+
+- name: Write the containerd config
+  ansible.builtin.template:
+    src: containerd.toml.j2
+    dest: /etc/containerd/config.toml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart containerd
+
+- name: Enable and start containerd
+  ansible.builtin.systemd_service:
+    name: containerd
+    enabled: true
+    state: started
+
+- name: Enable kubelet (kubeadm starts it in Piece 7)
+  ansible.builtin.systemd_service:
+    name: kubelet
+    enabled: true

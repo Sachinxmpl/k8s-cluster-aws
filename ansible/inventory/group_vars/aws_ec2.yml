@@ -1,3 +1,4 @@
+---
 # How to connect
 ansible_connection: amazon.aws.aws_ssm
 ansible_aws_ssm_region: "{{ lookup('env', 'AWS_REGION') }}"

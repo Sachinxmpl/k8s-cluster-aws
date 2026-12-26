@@ -40,3 +40,6 @@ shell: ## Open a shell on a node: make shell NODE=w-1
 	  --query 'Reservations[].Instances[].InstanceId | [0]' --output text)"; \
 	test -n "$$id" && test "$$id" != "None" || { echo "No running node named $(KLAB_CLUSTER)-$(NODE)"; exit 1; }; \
 	aws ssm start-session --target "$$id"
+
+configure: ## Turn the nodes into a cluster with Ansible
+	cd ansible && ansible-playbook playbooks/site.yml
