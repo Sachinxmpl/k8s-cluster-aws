@@ -17,6 +17,7 @@ help: ## Show every target
 
 deps: ## Install the pinned Python tools
 	uv pip install -r requirements.txt
+	cd ansible && ansible-galaxy collection install -r requirements.yml -p .collections
 
 lint: ## Run every check that needs no AWS access
 	pre-commit run --all-files
