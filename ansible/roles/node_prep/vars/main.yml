@@ -1,0 +1,2 @@
+---
+node_prep_kubernetes_minor: "{{ kubernetes_version.split('.')[:2] | join('.') }}"

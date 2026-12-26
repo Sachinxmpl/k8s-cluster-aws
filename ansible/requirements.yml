@@ -1,5 +1,6 @@
+---
 collections:
-  - name: amazon.aws  # aws_ec2 inventory + aws_ssm connection
+  - name: amazon.aws # aws_ec2 inventory + aws_ssm connection
     version: 12.2.0
-  - name: ansible.posix  # profile_tasks, sysctl, mount
+  - name: ansible.posix # profile_tasks, sysctl, mount
     version: 2.2.2

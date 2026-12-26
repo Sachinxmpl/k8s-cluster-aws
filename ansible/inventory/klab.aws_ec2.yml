@@ -1,3 +1,4 @@
+---
 plugin: amazon.aws.aws_ec2
 regions:
   - "{{ lookup('env', 'AWS_REGION') }}"
@@ -6,9 +7,9 @@ filters:
   tag:Cluster: "{{ lookup('env', 'KLAB_CLUSTER') | default('klab', true) }}"
   instance-state-name: running
 hostnames:
-  - tag:Name  # klab-cp-1, klab-w-1, klab-w-2
+  - tag:Name # klab-cp-1, klab-w-1, klab-w-2
 compose:
-  ansible_host: instance_id  # connect to instance ID (ssm)
+  ansible_host: instance_id # connect to instance ID (ssm)
 keyed_groups: # Role=worker -> group role_worker , role_control_plane
   - key: ec2_tags.Role
     prefix: role
