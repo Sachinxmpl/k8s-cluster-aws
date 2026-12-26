@@ -1,0 +1,4 @@
+profile: production
+offline: true  # don't install collections on every run
+exclude_paths:
+  - .collections/
