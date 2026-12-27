@@ -1,0 +1,9 @@
+---
+# Nothing may reach any pod in the namespace. Egress (DNS) is untouched.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]

@@ -55,7 +55,10 @@ tunnel: ## Forward 127.0.0.1:16443 to the API server
 tunnel-stop: ## Close the API server tunnel
 	scripts/tunnel.sh stop
 
-up: infra configure kubeconfig tunnel ## Build and configure a cluster, then connect kubectl
+smoke: ## Prove the cluster works
+	scripts/smoke.sh
+
+up: infra configure kubeconfig tunnel smoke ## Build, configure and test a cluster
 
 down: init ## Destroy the cluster
 	scripts/tunnel.sh stop
