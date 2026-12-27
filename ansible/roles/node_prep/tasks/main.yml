@@ -94,7 +94,7 @@
     enabled: true
     state: started
 
-- name: Enable kubelet (kubeadm starts it in Piece 7)
+- name: Enable kubelet
   ansible.builtin.systemd_service:
     name: kubelet
     enabled: true
