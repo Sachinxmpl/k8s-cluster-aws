@@ -13,3 +13,9 @@
 
   roles:
     - node_prep
+
+- name: Build the control plane
+  hosts: role_control_plane
+  gather_facts: false
+  roles:
+    - control_plane
