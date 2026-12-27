@@ -14,8 +14,6 @@ resource "aws_instance" "this" {
   })
   user_data_replace_on_change = true
 
-  instance_initiated_shutdown_behavior = "terminate"
-
   metadata_options {
     // IMDSv2 only
     http_tokens                 = "required"

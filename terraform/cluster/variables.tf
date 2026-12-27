@@ -34,3 +34,14 @@ variable "ubuntu_serial" {
   type        = string
   default     = "20261218"
 }
+
+variable "ttl_hours" {
+  description = "Hours after creation when the reaper terminates the nodes."
+  type        = number
+  default     = 4
+
+  validation {
+    condition     = var.ttl_hours >= 1 && var.ttl_hours <= 12 && var.ttl_hours == floor(var.ttl_hours)
+    error_message = "ttl_hours must be a whole number between 1 and 12."
+  }
+}
