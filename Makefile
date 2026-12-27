@@ -60,6 +60,17 @@ smoke: ## Prove the cluster works
 
 up: infra configure kubeconfig tunnel smoke ## Build, configure and test a cluster
 
-down: init ## Destroy the cluster
+extend: init ## Restart the reaper clock: nodes live ttl_hours from now
+	$(TF) apply -auto-approve -replace=time_offset.expiry
+	@echo "New expiry (UTC): $$($(TF) output -raw expires_at)"
+
+status: ## Show expiry, tunnel and nodes
+	@echo "Reaper: $$(aws scheduler get-schedule --name $(KLAB_CLUSTER)-reaper \
+	  --query ScheduleExpression --output text 2>/dev/null || echo 'no schedule')"
+	@echo "Tunnel: $$(scripts/tunnel.sh status 2>&1 || true)"
+	@kubectl get nodes --request-timeout=5s 2>/dev/null || echo "Nodes:  API not reachable"
+
+down: init ## Destroy the cluster and check nothing is left
 	scripts/tunnel.sh stop
-	$(TF) destroy -auto-approve
+	$(TF) destroy -auto-approve || { scripts/leftovers.sh; exit 1; }
+	scripts/leftovers.sh
