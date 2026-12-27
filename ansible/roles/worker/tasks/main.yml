@@ -1,0 +1,31 @@
+---
+- name: Check whether this node already joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf # exists only if the node has joined the cluster
+  register: worker_kubelet_conf
+
+- name: Advertise the VPC address, like the control plane does
+  ansible.builtin.copy:
+    dest: /etc/default/kubelet # read by kubelet's systemd unit
+    content: "KUBELET_EXTRA_ARGS=--node-ip={{ private_ip_address }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Join the cluster
+  when: not worker_kubelet_conf.stat.exists
+  block:
+    - name: Create a 15-minute join command on the control plane
+      ansible.builtin.command: kubeadm token create --ttl 15m --print-join-command
+      delegate_to: "{{ groups['role_control_plane'][0] }}" # runs on klab-cp-1
+      register: worker_join # ...but the result belongs to this worker
+      changed_when: true
+      no_log: true
+
+    - name: Run the join command
+      ansible.builtin.command: >-
+        {{ worker_join.stdout }}
+        --node-name {{ inventory_hostname }}
+        --cri-socket unix:///run/containerd/containerd.sock
+      changed_when: true
+      no_log: true
