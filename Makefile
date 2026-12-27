@@ -11,6 +11,7 @@ export TF_VAR_region := $(AWS_REGION)
 
 TF := terraform -chdir=terraform/cluster
 NODE ?= cp-1
+PLAY := cd ansible && ansible-playbook
 
 help: ## Show every target
 	@awk -F':.*## ' '/^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -42,4 +43,20 @@ shell: ## Open a shell on a node: make shell NODE=w-1
 	aws ssm start-session --target "$$id"
 
 configure: ## Turn the nodes into a cluster with Ansible
-	cd ansible && ansible-playbook playbooks/site.yml
+	$(PLAY) playbooks/site.yml
+
+kubeconfig: ## Save a 24-hour kubeconfig in .klab/
+	mkdir -p .klab
+	$(PLAY) playbooks/kubeconfig.yml
+
+tunnel: ## Forward 127.0.0.1:16443 to the API server
+	scripts/tunnel.sh start
+
+tunnel-stop: ## Close the API server tunnel
+	scripts/tunnel.sh stop
+
+up: infra configure kubeconfig tunnel ## Build and configure a cluster, then connect kubectl
+
+down: init ## Destroy the cluster
+	scripts/tunnel.sh stop
+	$(TF) destroy -auto-approve
