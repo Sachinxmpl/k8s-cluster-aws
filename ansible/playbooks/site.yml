@@ -14,8 +14,9 @@
   roles:
     - node_prep
 
-- name: Build the control plane
+- name: Build the control plane and the pod network(calico CNI)
   hosts: role_control_plane
   gather_facts: false
   roles:
     - control_plane
+    - calico
