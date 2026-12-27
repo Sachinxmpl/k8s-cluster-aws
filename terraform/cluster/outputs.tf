@@ -12,3 +12,8 @@ output "ami_id" {
   description = "AMI the nodes booted from."
   value       = data.aws_ssm_parameter.ubuntu.insecure_value
 }
+
+output "expires_at" {
+  description = "UTC time when the reaper terminates the nodes."
+  value       = time_offset.expiry.rfc3339
+}

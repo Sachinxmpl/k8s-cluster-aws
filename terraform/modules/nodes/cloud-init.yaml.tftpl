@@ -5,5 +5,3 @@ hostname: ${hostname}
 runcmd:
   - snap list amazon-ssm-agent || snap install amazon-ssm-agent --classic
   - snap start --enable amazon-ssm-agent
-  # terminate after 240 mins
-  - shutdown -h +240
