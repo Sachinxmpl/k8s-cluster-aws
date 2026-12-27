@@ -1,0 +1,14 @@
+# Managed by Ansible (roles/calico)
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    bgp: Enabled
+    ipPools:
+      - name: default-ipv4-ippool
+        cidr: {{ pod_cidr }}
+        encapsulation: IPIP
+        natOutgoing: Enabled
+        nodeSelector: all()

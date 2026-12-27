@@ -1,0 +1,48 @@
+---
+- name: Read the running Calico version
+  ansible.builtin.command: kubectl get installation default -o jsonpath={.status.calicoVersion}
+  environment: &kubeconfig
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  register: calico_running
+  changed_when: false
+  failed_when: false
+
+- name: Install or upgrade Calico
+  when: calico_running.stdout != calico_version
+  environment: *kubeconfig
+  block:
+    - name: Apply the definitions and the operator
+      ansible.builtin.command: >-
+        kubectl apply --server-side --force-conflicts
+        -f https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/{{ item }}
+      loop:
+        - v3_projectcalico_org.yaml
+        - tigera-operator.yaml
+      changed_when: true
+
+    - name: Wait until the API server knows the Installation type
+      ansible.builtin.command: >-
+        kubectl wait --for=condition=Established --timeout=60s
+        crd/installations.operator.tigera.io
+      changed_when: false
+
+    - name: Write the Calico configuration
+      ansible.builtin.template:
+        src: installation.yaml.j2
+        dest: /etc/kubernetes/calico-installation.yaml
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Apply the Calico configuration
+      ansible.builtin.command: kubectl apply --server-side -f /etc/kubernetes/calico-installation.yaml
+      changed_when: true
+
+- name: Wait until the control plane node is Ready
+  ansible.builtin.command: kubectl wait --for=condition=Ready node/{{ inventory_hostname }} --timeout=10s
+  environment: *kubeconfig
+  register: calico_node_ready
+  until: calico_node_ready.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false
