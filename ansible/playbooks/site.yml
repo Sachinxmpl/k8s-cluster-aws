@@ -20,3 +20,22 @@
   roles:
     - control_plane
     - calico
+
+- name: Join the worker nodes to the cluster
+  hosts: role_worker
+  gather_facts: false
+  roles:
+    - worker
+
+- name: Wait until the cluster is healthy
+  hosts: role_control_plane
+  gather_facts: false
+  tasks:
+    - name: Wait for nodes, then Calico
+      ansible.builtin.command: "{{ item }}"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      loop:
+        - kubectl wait node --all --for=condition=Ready --timeout=300s
+        - kubectl wait tigerastatus --all --for=condition=Available --timeout=300s
+      changed_when: false
