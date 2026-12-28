@@ -18,3 +18,9 @@ variable "monthly_budget_usd" {
   type        = number
   default     = 25 # (140 usd free credit left )
 }
+
+variable "github_subject" {
+  description = "OIDC subject prefix of the Github repo"
+  type        = string
+  default     = "repo:Sachinxmpl@161316552/k8s-cluster-aws@1505621637"
+}

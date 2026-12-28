@@ -1,0 +1,23 @@
+---
+directory: [terraform]
+framework: [terraform]
+compact: true
+quiet: true           # print failures only
+skip-download: true   # no calls to Prisma Cloud for guidelines
+
+skip-check:
+  # Nodes
+  - CKV_AWS_88   # public IPs are the design (no NAT gateway); inbound is closed and tested
+  - CKV_AWS_126  # detailed monitoring costs extra; clusters live 4 hours
+  # Network
+  - CKV2_AWS_11  # no flow logs on a four-hour cluster
+  - CKV2_AWS_5   # false positive: the groups are attached in the nodes module, which Checkov scans separately
+  # Buckets
+  - CKV_AWS_21   # the Ansible bucket holds transient files and must not keep versions (state IS versioned)
+  - CKV_AWS_145  # S3-managed encryption (AES256) is enough for a lab; KMS adds cost and key policy
+  - CKV_AWS_144  # no cross-region replication; state is versioned and rebuildable
+  - CKV_AWS_18   # no access-log bucket; CloudTrail records API access
+  - CKV2_AWS_62  # nothing consumes bucket event notifications
+  - CKV2_AWS_6   # false positive: both buckets have a public access block (for_each), checked in Piece 2
+  # Reaper
+  - CKV_AWS_297  # the schedule's input is three instance IDs; a customer-managed key adds nothing

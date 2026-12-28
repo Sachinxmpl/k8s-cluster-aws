@@ -8,6 +8,7 @@ resource "aws_instance" "this" {
   iam_instance_profile        = var.instance_profile
   associate_public_ip_address = true
   source_dest_check           = false
+  ebs_optimized               = true
 
   user_data = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     hostname = "${var.name}-${each.key}"
