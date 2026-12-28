@@ -22,6 +22,7 @@ deps: ## Install the pinned Python tools
 
 lint: ## Run every check that needs no AWS access
 	pre-commit run --all-files
+	checkov --config-file .checkov.yml
 
 init: ## Connect Terraform to its remote state
 	$(TF) init -reconfigure \
@@ -74,3 +75,10 @@ down: init ## Destroy the cluster and check nothing is left
 	scripts/tunnel.sh stop
 	$(TF) destroy -auto-approve || { scripts/leftovers.sh; exit 1; }
 	scripts/leftovers.sh
+
+test: ## Run the Terraform module tests (mocked AWS, free)
+	for m in terraform/modules/*/; do \
+	  [ -d "$$m/tests" ] || continue; \
+	  terraform -chdir="$$m" init -backend=false -input=false >/dev/null; \
+	  terraform -chdir="$$m" test; \
+	done
