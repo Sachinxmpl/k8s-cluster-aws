@@ -17,3 +17,8 @@ output "reaper_role_arn" {
   description = "Role the reaper schedule assumes to terminate klab-tagged instances"
   value       = aws_iam_role.reaper.arn
 }
+
+output "ci_plan_role_arn" {
+  description = "Role GitHub Actions assumes to run terraform plan on pull requests"
+  value       = aws_iam_role.ci_plan.arn
+}
