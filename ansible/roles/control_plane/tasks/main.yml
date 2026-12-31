@@ -22,3 +22,20 @@
   retries: 30
   delay: 5
   changed_when: false
+
+- name: Create the .kube directory
+  ansible.builtin.file:
+    path: "/home/{{ item }}/.kube"
+    state: directory
+    owner: "{{ item }}"
+    mode: "0700"
+  loop: [ssm-user, ubuntu]
+
+- name: Give login users a working kubectl
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: "/home/{{ item }}/.kube/config"
+    remote_src: true
+    owner: "{{ item }}"
+    mode: "0600"
+  loop: [ssm-user, ubuntu]
